@@ -1,0 +1,105 @@
+"use strict";
+const headers = document.querySelectorAll("thead th");
+let currentColumn = null;
+let isAsc = true;
+headers.forEach((th, index)=>{
+    th.addEventListener("click", ()=>{
+        if (currentColumn === index) isAsc = !isAsc;
+        else {
+            isAsc = true;
+            currentColumn = index;
+        }
+        sortByColumn(index, isAsc);
+    });
+});
+const table = document.querySelector("table");
+const tbody = table.querySelector("tbody");
+function sortByColumn(colIndex, asc) {
+    const rowsArray = Array.from(tbody.rows);
+    rowsArray.sort((a, b)=>{
+        const contentA = a.cells[colIndex].textContent;
+        const contentB = b.cells[colIndex].textContent;
+        const numA = parseFloat(contentA.replace(/[$,]/g, ""));
+        const numB = parseFloat(contentB.replace(/[$,]/g, ""));
+        let comparison = 0;
+        if (!isNaN(numA) && !isNaN(numB)) comparison = numA - numB;
+        else comparison = contentA.localeCompare(contentB);
+        return asc ? comparison : -comparison;
+    });
+    tbody.append(...rowsArray);
+}
+tbody.addEventListener("click", (e)=>{
+    const targetRow = e.target.closest("tr");
+    if (!targetRow || !tbody.contains(targetRow)) return;
+    const activeRow = tbody.querySelector(".active");
+    if (activeRow) activeRow.classList.remove("active");
+    targetRow.classList.add("active");
+});
+const form = document.createElement("form");
+form.classList.add("new-employee-form");
+form.innerHTML = `
+  <label>Name: <input name="name" type="text" data-qa="name" required></label>
+  <label>Position: <input name="position" type="text" data-qa="position"></label>
+  <label>Office:
+    <select name="office" data-qa="office" required>
+      <option value="Tokyo">Tokyo</option>
+      <option value="Singapore">Singapore</option>
+      <option value="London">London</option>
+      <option value="New York">New York</option>
+      <option value="Edinburgh">Edinburgh</option>
+      <option value="San Francisco">San Francisco</option>
+    </select>
+  </label>
+  <label>Age: <input name="age" type="number" data-qa="age" required></label>
+  <label>Salary: <input name="salary" type="number" data-qa="salary" required></label>
+  <button type="submit">Save to table</button>
+`;
+document.body.appendChild(form);
+form.addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const nameValue = form.elements.name.value.trim();
+    const ageValue = form.elements.age.value.trim();
+    const positionValue = form.elements.position.value.trim();
+    const officeValue = form.elements.office.value;
+    const salaryValue = form.elements.salary.value;
+    if (!nameValue || !ageValue || !positionValue || !salaryValue) {
+        showNotification("\u0412\u0441\u0456 \u043F\u043E\u043B\u044F \u043C\u0430\u044E\u0442\u044C \u0431\u0443\u0442\u0438 \u0437\u0430\u043F\u043E\u0432\u043D\u0435\u043D\u0456", true);
+        return;
+    }
+    if (nameValue.length < 4) {
+        showNotification("\u0406\u043C'\u044F \u0437\u0430\u043D\u0430\u0434\u0442\u043E \u043A\u043E\u0440\u043E\u0442\u043A\u0435", true);
+        return;
+    }
+    const ageNum = Number(ageValue);
+    if (ageNum < 18 || ageNum > 90) {
+        showNotification("\u041F\u043E\u043C\u0438\u043B\u043A\u0430: \u0432\u0456\u043A \u043C\u0430\u0454 \u0431\u0443\u0442\u0438 \u0432\u0456\u0434 18 \u0434\u043E 90", true);
+        return;
+    }
+    if (positionValue.length < 4) {
+        showNotification("\u041F\u043E\u0441\u0430\u0434\u0430 \u043D\u0435 \u0432\u0430\u043B\u0456\u0434\u043D\u0430", true);
+        return;
+    }
+    const salaryNum = Number(salaryValue);
+    const formattedSalary = "$" + salaryNum.toLocaleString("en-US");
+    const newRow = document.createElement("tr");
+    newRow.innerHTML = `
+    <td>${nameValue}</td>
+    <td>${positionValue}</td>
+    <td>${officeValue}</td>
+    <td>${ageValue}</td>
+    <td>${formattedSalary}</td>
+  `;
+    tbody.appendChild(newRow);
+    showNotification("\u041F\u0440\u0430\u0446\u0456\u0432\u043D\u0438\u043A\u0430 \u0434\u043E\u0434\u0430\u043D\u043E!", false);
+    form.reset();
+});
+function showNotification(message, isError) {
+    const notification = document.createElement("div");
+    notification.setAttribute("data-qa", "notification");
+    notification.className = isError ? "error" : "success";
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    setTimeout(()=>notification.remove(), 4000);
+}
+
+//# sourceMappingURL=index.f75de5e1.js.map
